@@ -46,6 +46,32 @@ def init_db():
             for p in STARTER_PACKAGES: db.execute('INSERT INTO packages VALUES(?,?,?,?,?,?,?,?,?,?)',(p['id'],p['name'],p['destination'],p['duration'],p['price'],p['category'],p['badge'],p['description'],p['image'],now))
         for k,v in DEFAULT_SETTINGS.items(): db.execute('INSERT OR IGNORE INTO settings(key,value) VALUES(?,?)',(k,v))
 
+        admin_username = os.environ.get('RAJDOOT_ADMIN_USERNAME', '').strip()
+    admin_password = os.environ.get('RAJDOOT_ADMIN_PASSWORD', '')
+
+    with connect() as db:
+        admin_exists = db.execute(
+            'SELECT 1 FROM admins WHERE id=1'
+        ).fetchone()
+
+    print(
+        'ADMIN_DIAGNOSTIC '
+        f'username_present={bool(admin_username)} '
+        f'password_present={bool(admin_password)} '
+        f'admin_exists={bool(admin_exists)} '
+        f'db_path={DB_PATH}',
+        flush=True
+    )
+
+    if admin_username and admin_password:
+        if not admin_exists:
+            setup_admin(admin_username, admin_password)
+
+    elif admin_username or admin_password:
+        raise RuntimeError(
+            'Both RAJDOOT_ADMIN_USERNAME and RAJDOOT_ADMIN_PASSWORD must be set.'
+        )
+
 def utcnow(): return datetime.now(timezone.utc).isoformat(timespec='seconds')
 def safe_media_url(value):
     value=str(value or '').strip()
